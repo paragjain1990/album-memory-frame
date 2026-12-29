@@ -1,5 +1,7 @@
 # Album Memory Frame
 
+![Album Memory Frame on a Mi TV (album photos blurred)](docs/screenshot.jpg)
+
 Turn your TV into a memory frame. Share Google Photos albums with a link, scan a QR code once, and your pictures
 play as the screensaver. The TV keeps only the next few pictures, plays its last ones when the internet is down,
 and one phone page manages all your TVs.
