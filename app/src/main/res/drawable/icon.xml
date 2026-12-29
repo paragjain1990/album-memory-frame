@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App icon: a stack of photos with a sunset and a sparkle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="130"
+    android:viewportHeight="130">
+    <path android:fillColor="#FF11131A" android:pathData="M0,0 h130 v130 h-130 z" />
+    <group android:rotation="-12" android:pivotX="50" android:pivotY="65">
+      <path android:strokeColor="#FF8A8F9C" android:strokeWidth="5" android:pathData="M29,28 H77 a7,7 0 0 1 7,7 V83 a7,7 0 0 1 -7,7 H29 a7,7 0 0 1 -7,-7 V35 a7,7 0 0 1 7,-7 z" />
+    </group>
+    <group android:rotation="-6" android:pivotX="55" android:pivotY="65">
+      <path android:strokeColor="#FFB8BCC7" android:strokeWidth="5" android:pathData="M35,24 H87 a7,7 0 0 1 7,7 V83 a7,7 0 0 1 -7,7 H35 a7,7 0 0 1 -7,-7 V31 a7,7 0 0 1 7,-7 z" />
+    </group>
+    <path android:fillColor="#FFECEEF3" android:pathData="M46,22 H100 a8,8 0 0 1 8,8 V80 a8,8 0 0 1 -8,8 H46 a8,8 0 0 1 -8,-8 V30 a8,8 0 0 1 8,-8 z" />
+    <path android:fillColor="#FF1B1E29" android:pathData="M48,28 H98 a4,4 0 0 1 4,4 V78 a4,4 0 0 1 -4,4 H48 a4,4 0 0 1 -4,-4 V32 a4,4 0 0 1 4,-4 z" />
+    <path android:fillColor="#FFF28C28" android:pathData="M79,44 a7,7 0 1 1 14,0 a7,7 0 1 1 -14,0 z" />
+    <path android:fillColor="#FF3A3D4E" android:pathData="M44,82 L62,52 L76,70 L86,60 L102,82 z" />
+    <path android:fillColor="#CCF28C28" android:pathData="M50,74 h46 v2 h-46 z" />
+    <path android:fillColor="#FFF5C242" android:pathData="M100,76 L105.6,86.4 L116,92 L105.6,97.6 L100,108 L94.4,97.6 L84,92 L94.4,86.4 z" />
+</vector>

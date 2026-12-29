@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Connect to {{TVNAME}}</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,Roboto,sans-serif;background:linear-gradient(135deg,#1e222e,#0a0a0d) fixed;color:#f2f2f5;display:flex;min-height:100vh;align-items:center;justify-content:center}
+.card{width:min(420px,92vw);padding:24px;background:linear-gradient(#2a2a2e,#161618);border:1px solid #ffffff33;border-radius:20px;text-align:center}
+h1{font-size:20px;margin:0 0 8px}p{color:#aab;line-height:1.4}
+button{font:inherit;font-weight:500;color:#111;background:#f5f5f7;border:0;border-radius:21px;padding:12px 22px;margin-top:10px}
+input{width:100%;font-size:32px;letter-spacing:.3em;text-align:center;padding:10px;border-radius:13px;border:1px solid #ffffff38;background:#101012;color:#f2f2f5;margin-top:10px}
+.msg{margin-top:12px;color:#ff9a90}
+</style></head><body><div class="card">
+<h1>Connect to {{TVNAME}}</h1>
+<p>This phone is not paired with the TV yet. Tap the button: the TV shows a 4-digit code, then type it here. You can also scan the QR code in the TV app.</p>
+<div id="a"><button id="go">Show code on the TV</button></div>
+<div id="b" hidden><input id="code" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off"><button id="ok">Connect</button></div>
+<div class="msg" id="msg"></div>
+</div>
+<script nonce="{{NONCE}}">
+const $ = id => document.getElementById(id);
+async function post(p, body) {
+  const r = await fetch(p, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body || {})});
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  if (!r.ok) throw new Error(j.error || 'Error ' + r.status);
+  return j;
+}
+$('go').onclick = async () => {
+  $('msg').textContent = '';
+  try { await post('/api/pair/request'); $('a').hidden = true; $('b').hidden = false; $('code').focus(); }
+  catch (e) { $('msg').textContent = e.message; }
+};
+$('ok').onclick = async () => {
+  $('msg').textContent = '';
+  try { await post('/api/pair/confirm', {code: $('code').value.trim()}); location.href = '/'; }
+  catch (e) { $('msg').textContent = e.message; }
+};
+</script></body></html>

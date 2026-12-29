@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Memory Frame: {{TVNAME}}</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="theme-color" content="#1d2027">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+header select{flex:1;min-width:0;font:inherit;font-size:17px;font-weight:600;color:#fff;background:linear-gradient(#ffffff2e,#ffffff14);border:1px solid #ffffff38;border-radius:21px;padding:9px 14px}
+header select option{background:#1c1c1e;color:#fff}
+.panel h3{margin:0 0 8px;font-size:15px}
+.panel input[type=text]{width:100%;padding:12px;font-size:16px;border-radius:13px;border:1px solid #ffffff38;background:#101012;color:#f2f2f5;margin:8px 0}
+.chk{display:flex;gap:10px;align-items:center;padding:6px 0}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;font-family:system-ui,Roboto,sans-serif;background:linear-gradient(135deg,#1e222e,#0a0a0d) fixed;color:#f2f2f5}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:12px 14px;background:rgba(28,30,40,.78);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid #ffffff22}
+header h1{flex:1;margin:0;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button{font:inherit;font-weight:500;color:#fff;background:linear-gradient(#ffffff2e,#ffffff14);border:1px solid #ffffff38;border-radius:21px;padding:9px 16px}
+button:active{background:#f5f5f7;color:#111}
+button.primary{background:#f5f5f7;border-color:#f5f5f7;color:#111}button.on{background:#34c759;border-color:#34c759;color:#06210f}button.danger{background:#b3382f;border-color:#b3382f}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;padding:14px}
+.tile{position:relative;background:#1c1c1e;border-radius:18px;overflow:hidden;border:1px solid #ffffff38;cursor:pointer}
+.tile.off img{opacity:.3;filter:grayscale(1)}
+.tile img,.tile .ph{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;background:#2c303a}
+.tile .ph{display:flex;align-items:center;justify-content:center;font-size:13px;color:#999;text-align:center;padding:6px}
+.cap{padding:8px 9px;font-size:13px;line-height:1.25}
+.cap b{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cap span{color:#9aa}
+.photo{aspect-ratio:1/1}.photo img{aspect-ratio:1/1}
+.tick,.x{position:absolute;top:7px;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:bold;box-shadow:0 1px 4px #0008}
+.tick{left:7px;background:#0007;border:2px solid #fff}.tick.on{background:#34c759;border-color:#34c759}
+.x{right:7px;background:#b3382f}
+.plus{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:150px;border:1px solid #ffffff38;background:linear-gradient(#ffffff2e,#ffffff14);color:#fff;font-size:46px}
+.plus small{font-size:13px;margin-top:4px}
+.panel{margin:0 14px 14px;padding:14px;background:linear-gradient(#2a2a2e,#161618);border:1px solid #ffffff33;border-radius:20px}
+.panel input[type=url],.panel input[type=number],.panel select{width:100%;padding:12px;font-size:16px;border-radius:13px;border:1px solid #ffffff38;background:#101012;color:#f2f2f5;margin:8px 0}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.msg{margin:10px 14px;padding:11px;border-radius:8px;background:#5a1d1d}
+.hint{color:#9aa;font-size:13px;padding:0 14px 14px}
+.empty{padding:30px 20px 6px;text-align:center;color:#aab}
+</style></head><body>
+<header id="hd"></header>
+<div id="msg"></div>
+<div id="main"></div>
+<script nonce="{{NONCE}}">
+const IMG = 'https://lh3.googleusercontent.com/pw/';
+let state = null, view = null, detail = null, edit = false, adding = false, timer = null;
+let tvs = [], me = '', tv = '', addingTv = null, copyTo = {};
+try { tv = localStorage.getItem('tv') || ''; } catch (e) {}
+
+// Calls go to this TV, or to the TV chosen in the header (this TV passes them on to it).
+async function api(path, body, own) {
+  if (tv && !own && tv !== me) path += (path.includes('?') ? '&' : '?') + 'tv=' + encodeURIComponent(tv);
+  const r = await fetch(path, {method: body ? 'POST' : 'GET', headers: {'X-Req': '1', 'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined});
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  if (r.status === 403) { location.href = '/'; throw new Error('Not paired.'); }
+  if (!r.ok) throw new Error(j.error || ('Error ' + r.status));
+  return j;
+}
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function thumb(base, size) { return base ? IMG + base.split('/pw/')[1] + '=' + size : ''; }
+function show(err) { const m = document.getElementById('msg'); m.innerHTML = ''; if (err) { const d = el('div', 'msg', err); m.appendChild(d); } }
+async function act(path, body) { try { show(''); state = await api(path, body); if (view && path !== '/api/remove') await loadDetail(); render(); } catch (e) { show(e.message); } }
+
+async function loadTvs() {
+  const j = await api('/api/tvs', null, true);
+  tvs = j.tvs; me = j.me;
+  if (tv && !tvs.some(t => t.id === tv && t.paired)) tv = '';   // that TV was forgotten
+}
+async function loadState() { state = await api('/api/state'); }
+
+// The header: a dropdown of this phone's TVs. Choosing one switches the whole page to it.
+function tvSelect(hd) {
+  const s = document.createElement('select');
+  tvs.filter(t => t.paired).forEach(t => {
+    const o = el('option', '', t.name + (t.self ? '' : (t.online ? '' : ' (offline)')));
+    o.value = t.id; s.appendChild(o);
+  });
+  const add = el('option', '', '+ Add another TV...'); add.value = '__add'; s.appendChild(add);
+  s.value = tv && tv !== me ? tv : me;
+  s.onchange = async () => {
+    if (s.value === '__add') { addingTv = {}; s.value = tv || me; render(); return; }
+    tv = s.value === me ? '' : s.value;
+    try { localStorage.setItem('tv', tv); } catch (e) {}
+    view = null; detail = null; edit = false; adding = false; addingTv = null; state = null;
+    render();
+    try { show(''); await loadState(); } catch (e) { show(e.message); }
+    render();
+  };
+  hd.appendChild(s);
+}
+async function loadDetail() { if (view) detail = await api('/api/album?id=' + encodeURIComponent(view)); }
+
+function poll() {
+  clearTimeout(timer);
+  if (state && state.albums.some(a => a.status === 'fetching')) timer = setTimeout(async () => { try { await loadState(); render(); } catch (e) {} }, 2500);
+}
+
+function render() {
+  const hd = document.getElementById('hd'), main = document.getElementById('main');
+  hd.innerHTML = ''; main.innerHTML = '';
+  if (!state) { tvSelect(hd); if (addingTv) renderAddTv(main); return; }
+  if (view) renderAlbum(hd, main); else renderAlbums(hd, main);
+  poll();
+}
+
+function renderAlbums(hd, main) {
+  tvSelect(hd);
+  const eb = el('button', edit ? 'primary' : '', edit ? '\u2713 Done' : '\u270E Edit');
+  eb.onclick = () => { edit = !edit; render(); };
+  hd.appendChild(eb);
+  if (addingTv) renderAddTv(main);
+
+  const g = el('div', 'grid');
+  state.albums.forEach(a => {
+    const t = el('div', 'tile' + (a.enabled ? '' : ' off'));
+    if (a.cover) { const i = el('img'); i.loading = 'lazy'; i.src = thumb(a.cover, 'w400-h260-c'); t.appendChild(i); }
+    else t.appendChild(el('div', 'ph', a.status === 'error' ? 'Could not load' : 'Loading...'));
+    const cap = el('div', 'cap');
+    cap.appendChild(el('b', '', a.title || (a.status === 'error' ? 'Album (not loaded)' : 'Loading...')));
+    let sub = a.status === 'error' ? a.error : (a.count + ' pictures' + (a.off ? ', ' + a.off + ' off' : ''));
+    if (a.status === 'fetching' && !a.count) sub = 'fetching...';
+    cap.appendChild(el('span', '', sub));
+    t.appendChild(cap);
+    t.onclick = () => openAlbum(a.id);
+    if (edit) {
+      const k = el('div', 'tick' + (a.enabled ? ' on' : ''), a.enabled ? '\u2713' : '');
+      k.onclick = ev => { ev.stopPropagation(); act('/api/album', {id: a.id, enabled: !a.enabled}); };
+      t.appendChild(k);
+      const x = el('div', 'x', '\u2715');
+      x.onclick = ev => { ev.stopPropagation(); if (confirm('Remove "' + (a.title || 'this album') + '" from the list?')) act('/api/remove', {id: a.id}); };
+      t.appendChild(x);
+    }
+    g.appendChild(t);
+  });
+  if (state.albums.length < state.max) {
+    const p = el('div', 'tile plus');
+    p.appendChild(el('div', '', '+'));
+    p.appendChild(el('small', '', 'Add album'));
+    p.onclick = () => { adding = true; render(); const i = document.getElementById('url'); if (i) i.focus(); };
+    g.appendChild(p);
+  }
+  if (!state.albums.length) main.appendChild(el('div', 'empty', 'No albums yet. Tap + and paste a Google Photos share link.'));
+  main.appendChild(g);
+
+  if (adding) {
+    const pn = el('div', 'panel');
+    pn.appendChild(el('div', '', 'In Google Photos: open an album, Share, Create link, Copy link. Paste it here.'));
+    const inp = el('input'); inp.type = 'url'; inp.id = 'url'; inp.placeholder = 'https://photos.app.goo.gl/...'; inp.inputMode = 'url';
+    pn.appendChild(inp);
+    const r = el('div', 'row');
+    const add = el('button', 'primary', 'Add album');
+    add.onclick = async () => { const u = inp.value.trim(); if (!u) return; adding = false; await act('/api/add', {url: u}); };
+    const cn = el('button', '', 'Cancel'); cn.onclick = () => { adding = false; render(); };
+    r.appendChild(add); r.appendChild(cn); pn.appendChild(r);
+    main.appendChild(pn);
+  }
+
+  const st = el('div', 'panel');
+  st.appendChild(el('b', '', 'Playback'));
+  const lab = el('label', '', 'Seconds per picture');
+  lab.style.display = 'block'; lab.style.marginTop = '10px';
+  const n = el('select');
+  [[8,'8 sec'],[10,'10 sec'],[20,'20 sec'],[30,'30 sec'],[60,'1 min'],[300,'5 min'],[600,'10 min']].forEach(o => {
+    const op = el('option', '', o[1]); op.value = o[0]; n.appendChild(op);
+  });
+  if (![...n.options].some(o => +o.value === state.seconds)) {
+    const op = el('option', '', state.seconds + ' sec'); op.value = state.seconds; n.appendChild(op);
+  }
+  n.value = state.seconds;
+  const sh = el('button', state.shuffle ? 'on' : '', state.shuffle ? 'Random order: on' : 'Random order: off');
+  sh.style.marginTop = '8px';
+  const save = () => act('/api/settings', {seconds: parseInt(n.value || '20', 10), shuffle: state.shuffle});
+  n.onchange = save;
+  sh.onclick = () => act('/api/settings', {seconds: state.seconds, shuffle: !state.shuffle});
+  st.appendChild(lab); st.appendChild(n); st.appendChild(sh);
+  const rf = el('button', '', 'Refresh albums now'); rf.style.marginTop = '8px'; rf.style.marginLeft = '8px';
+  rf.onclick = () => act('/api/refresh', {});
+  st.appendChild(rf);
+  main.appendChild(st);
+
+  // This TV's name
+  const nm = el('div', 'panel');
+  nm.appendChild(el('h3', '', 'TV name'));
+  const ni = el('input'); ni.type = 'text'; ni.maxLength = 30; ni.value = state.name || '';
+  const ns = el('button', 'primary', 'Save name');
+  ns.onclick = async () => {
+    try { show(''); await api('/api/name', {name: ni.value.trim()}); await loadTvs(); await loadState(); render(); } catch (e) { show(e.message); }
+  };
+  nm.appendChild(ni); nm.appendChild(ns);
+  main.appendChild(nm);
+
+  // Copy this TV's albums to other TVs
+  const others = tvs.filter(t => t.paired && t.id !== (tv || me));
+  if (others.length) {
+    const cp = el('div', 'panel');
+    cp.appendChild(el('h3', '', 'Copy these albums to other TVs'));
+    cp.appendChild(el('div', 'hint', 'Replaces their album lists, ticks and playback settings with this TV\u2019s.'));
+    others.forEach(t => {
+      const row = el('label', 'chk');
+      const c = el('input'); c.type = 'checkbox'; c.checked = !!copyTo[t.id]; c.disabled = !t.online;
+      c.onchange = () => { copyTo[t.id] = c.checked; };
+      row.appendChild(c); row.appendChild(el('span', '', t.name + (t.online ? '' : ' (offline)')));
+      cp.appendChild(row);
+    });
+    const go = el('button', 'primary', 'Copy now');
+    go.onclick = async () => {
+      const ids = others.filter(t => copyTo[t.id] && t.online).map(t => t.id);
+      if (!ids.length) { show('Tick the TVs to copy to.'); return; }
+      if (!confirm('Replace the albums on ' + ids.length + ' TV(s)?')) return;
+      try {
+        show(''); const data = await api('/api/export');
+        for (const id of ids) {
+          const was = tv; tv = id === me ? '' : id;
+          try { await api('/api/import', data); } finally { tv = was; }
+        }
+        show(''); alert('Copied.');
+      } catch (e) { show(e.message); }
+    };
+    cp.appendChild(go);
+    main.appendChild(cp);
+  }
+  main.appendChild(el('div', 'hint', 'Tip: in your browser menu choose \u201cAdd to Home screen\u201d to get an icon that opens this page straight away.'));
+  main.appendChild(el('div', 'hint', 'The TV keeps only the next few pictures; it fetches the rest as they play, and plays its last pictures when it is offline. Albums can be switched on or off with the ticks (Edit).'));
+}
+
+// Pair with another TV: it shows a 4-digit code, type it here.
+function renderAddTv(main) {
+  const pn = el('div', 'panel');
+  pn.appendChild(el('h3', '', 'Add another TV'));
+  const cand = tvs.filter(t => !t.paired && t.online);
+  if (addingTv.id) {
+    pn.appendChild(el('div', '', 'Type the 4-digit code now shown on ' + addingTv.name + '.'));
+    const inp = el('input'); inp.type = 'text'; inp.inputMode = 'numeric'; inp.maxLength = 4; inp.placeholder = '0000';
+    const ok = el('button', 'primary', 'Connect');
+    ok.onclick = async () => {
+      try { show(''); await api('/api/tv/pair-confirm', {tv: addingTv.id, code: inp.value.trim()}, true); await loadTvs();
+        tv = addingTv.id; try { localStorage.setItem('tv', tv); } catch (e) {} addingTv = null; state = null; render(); await loadState(); render();
+      } catch (e) { show(e.message); }
+    };
+    const cn = el('button', '', 'Cancel'); cn.onclick = () => { addingTv = null; render(); };
+    pn.appendChild(inp); const r = el('div', 'row'); r.appendChild(ok); r.appendChild(cn); pn.appendChild(r);
+  } else {
+    if (!cand.length) pn.appendChild(el('div', 'hint', 'No other TV found. Open the app on the other TV (same Wi-Fi) and wait a few seconds.'));
+    cand.forEach(t => {
+      const b = el('button', '', t.name); b.style.margin = '4px 8px 4px 0';
+      b.onclick = async () => {
+        try { show(''); await api('/api/tv/pair-request', {tv: t.id}, true); addingTv = {id: t.id, name: t.name}; render(); }
+        catch (e) { show(e.message); }
+      };
+      pn.appendChild(b);
+    });
+    const rf = el('button', '', 'Look again'); rf.onclick = async () => { await loadTvs(); render(); };
+    const cn = el('button', '', 'Close'); cn.onclick = () => { addingTv = null; render(); };
+    const r = el('div', 'row'); r.style.marginTop = '8px'; r.appendChild(rf); r.appendChild(cn); pn.appendChild(r);
+  }
+  main.appendChild(pn);
+}
+
+async function openAlbum(id) {
+  view = id; detail = null; render();
+  try { await loadDetail(); } catch (e) { show(e.message); }
+  render();
+}
+
+function renderAlbum(hd, main) {
+  const a = state.albums.find(x => x.id === view);
+  const back = el('button', '', '\u2190'); back.onclick = () => { view = null; detail = null; loadState().then(render); };
+  hd.appendChild(back);
+  hd.appendChild(el('h1', '', (a && a.title) || 'Album'));
+  const eb = el('button', edit ? 'primary' : '', edit ? '\u2713 Done' : '\u270E Edit');
+  eb.onclick = () => { edit = !edit; render(); };
+  hd.appendChild(eb);
+  if (!detail) { main.appendChild(el('div', 'empty', 'Loading...')); return; }
+  if (edit) {
+    const r = el('div', 'panel row');
+    const all = el('button', '', 'Select all'); all.onclick = () => act('/api/photos', {id: view, enabled: true});
+    const none = el('button', '', 'Select none'); none.onclick = () => act('/api/photos', {id: view, enabled: false});
+    r.appendChild(all); r.appendChild(none); main.appendChild(r);
+  }
+  const g = el('div', 'grid');
+  detail.items.forEach(it => {
+    const t = el('div', 'tile photo' + (it.on ? '' : ' off'));
+    const i = el('img'); i.loading = 'lazy'; i.src = thumb(it.b, 'w300-h300-c'); t.appendChild(i);
+    if (edit) {
+      const k = el('div', 'tick' + (it.on ? ' on' : ''), it.on ? '\u2713' : '');
+      t.appendChild(k);
+      t.onclick = () => act('/api/photo', {id: view, key: it.k, enabled: !it.on});
+    }
+    g.appendChild(t);
+  });
+  main.appendChild(g);
+  main.appendChild(el('div', 'hint', edit ? 'Tap pictures to switch them on or off for the screensaver.' : 'Tap Edit to switch single pictures on or off.'));
+}
+
+(async () => {
+  try { await loadTvs(); } catch (e) { show(e.message); return; }
+  try { await loadState(); } catch (e) { show(e.message); }
+  render();
+  setInterval(async () => { if (!addingTv) { try { await loadTvs(); } catch (e) {} } }, 15000);
+})();
+</script></body></html>

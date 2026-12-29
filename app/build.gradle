@@ -1,0 +1,40 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.cyt.albumdream'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.cyt.albumdream'
+        // DreamService + hardware bitmaps: Android 8 and up (the Mi TV here runs 9).
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '0.1'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // Sideloaded over ADB, never published: sign with the debug key.
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // QR code for the phone setup page (encoder only, no camera code).
+    implementation 'com.google.zxing:core:3.5.3'
+    testImplementation 'junit:junit:4.13.2'
+    // Android's org.json is a stub on the JVM, so the unit tests bring the real one.
+    testImplementation 'org.json:json:20240303'
+}

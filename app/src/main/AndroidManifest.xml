@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
+    <!-- Only to fetch the shared Google Photos albums you configured, and their pictures. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The idle-time dropdown changes the system screen-off timeout. -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+    <!-- The phone setup page stays available (a background service), also after a reboot. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- Cleartext only for the home network: this TV talks to the phone page and to other paired TVs by IP address
+         (the Google Photos fetches are all https, and Net refuses anything else). -->
+    <application
+        android:allowBackup="false"
+        android:usesCleartextTraffic="true"
+        android:label="@string/app_name"
+        android:icon="@drawable/icon"
+        android:banner="@drawable/banner"
+        android:supportsRtl="true">
+
+        <!-- `settings put secure screensaver_components com.cyt.albumdream/.AlbumDream` (setup.sh does it). -->
+        <service
+            android:name=".AlbumDream"
+            android:label="@string/dream_name"
+            android:exported="true"
+            android:permission="android.permission.BIND_DREAM_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.dreams.DreamService" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data android:name="android.service.dream" android:resource="@xml/dream" />
+        </service>
+
+        <service android:name=".HubService" android:exported="false" />
+        <receiver android:name=".HubService$Boot" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- The code a phone must type to pair. -->
+        <activity
+            android:name=".PairActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
+        <!-- Status and controls: which album plays, refresh now. Also opened by the TV's screensaver
+             settings (xml/dream.xml), which needs it exported. -->
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="true"
+            android:label="@string/settings_title"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

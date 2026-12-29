@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Add album: a picture frame with a plus badge. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="56dp"
+    android:height="56dp"
+    android:viewportWidth="130"
+    android:viewportHeight="130">
+    <path android:fillColor="#FF1B1E29" android:pathData="M34,22 H96 a12,12 0 0 1 12,12 V96 a12,12 0 0 1 -12,12 H34 a12,12 0 0 1 -12,-12 V34 a12,12 0 0 1 12,-12 z" />
+    <path android:strokeColor="#FFECEEF3" android:strokeWidth="8" android:pathData="M34,22 H96 a12,12 0 0 1 12,12 V96 a12,12 0 0 1 -12,12 H34 a12,12 0 0 1 -12,-12 V34 a12,12 0 0 1 12,-12 z" />
+    <path android:fillColor="#FFF28C28" android:pathData="M69,48 a9,9 0 1 1 18,0 a9,9 0 1 1 -18,0 z" />
+    <path android:fillColor="#FF3A3D4E" android:pathData="M30,98 L54,62 L72,84 L84,72 L100,98 z" />
+    <path android:fillColor="#FF11131A" android:pathData="M80,104 a24,24 0 1 1 48,0 a24,24 0 1 1 -48,0 z" />
+    <path android:fillColor="#FF34C759" android:pathData="M84,104 a20,20 0 1 1 40,0 a20,20 0 1 1 -40,0 z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M101,92 h6 v9 h9 v6 h-9 v9 h-6 v-9 h-9 v-6 h9 z" />
+</vector>
