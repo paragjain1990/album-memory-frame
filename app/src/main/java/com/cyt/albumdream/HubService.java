@@ -26,7 +26,31 @@ public class HubService extends Service {
             startForeground(1, nb.setSmallIcon(R.drawable.ic_picture).setContentTitle("Memory Frame is reachable from your phone").build());
         } catch (Exception ignored) { }
         Hub.ensure(this);
+        startAutoRefresh(getApplicationContext());
         return START_STICKY;
+    }
+
+    private static Thread auto;
+
+    /**
+     * Re-reads the albums in the background: every 10 minutes it looks for albums whose list is older than the
+     * auto-refresh time (1, 2 or 4 hours) and fetches those. A failed fetch keeps the old list.
+     */
+    private static synchronized void startAutoRefresh(final Context c) {
+        if (auto != null && auto.isAlive()) return;
+        auto = new Thread(() -> {
+            while (!Thread.currentThread().isInterrupted()) {
+                try {
+                    Thread.sleep(10 * 60 * 1000L);
+                    Library.refreshAll(c, Config.load(c), false);
+                    for (Runnable r : Hub.listeners) r.run();
+                } catch (InterruptedException e) {
+                    return;
+                } catch (Exception ignored) { }
+            }
+        }, "album-auto-refresh");
+        auto.setDaemon(true);
+        auto.start();
     }
 
     @Override public IBinder onBind(Intent i) { return null; }

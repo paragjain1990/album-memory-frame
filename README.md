@@ -36,7 +36,7 @@ Only `https://photos.app.goo.gl/...` and `https://photos.google.com/...` links a
   screen. Only the picture list and album covers are kept for every album.
 - Pictures play in random order (or album order if you turn Random off).
 - If the TV cannot reach the internet, it plays pictures from the cache. When it is online again it takes the
-  latest list from each album (refreshed when the screensaver starts and when older than 2 hours).
+  latest list from each album (Google sends no notice when an album changes, so the TV re-reads each album every 1, 2 or 4 hours, 2 by default: the **Auto-refresh** button on the TV, or *Check albums for new pictures* on the phone page. A background service checks every 10 minutes, and the screensaver, the app and the refresh button also trigger it).
 - A failed refresh (offline, or Google changed the page) keeps the last good list.
 
 **Unofficial, and it can break.** Google has no supported way for a TV app to list a shared album without a

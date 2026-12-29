@@ -83,4 +83,15 @@ public class ConfigTest {
         assertEquals(12, Config.idOf("x").length());
         assertTrue(Config.key("https://lh3.googleusercontent.com/pw/abc").matches("[0-9a-f]{20}"));
     }
+
+    @Test public void autoRefreshDefaultsToTwoHoursAndOnlyAllowsOneTwoOrFour() {
+        assertEquals(2, Config.parse("{}").refreshHours);
+        assertEquals(1, Config.parse("{\"refreshHours\":1}").refreshHours);
+        assertEquals(4, Config.parse("{\"refreshHours\":4}").refreshHours);
+        assertEquals(2, Config.parse("{\"refreshHours\":3}").refreshHours);    // not a choice: back to the default
+        assertEquals(2, Config.parse("{\"refreshHours\":0}").refreshHours);
+        Config c = new Config();
+        c.refreshHours = 4;
+        assertEquals(4, Config.parse(c.toJson()).refreshHours);                 // survives a save and load
+    }
 }

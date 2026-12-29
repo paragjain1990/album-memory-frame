@@ -22,7 +22,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * A failed refresh keeps what was stored, so an offline TV still has its lists.
  */
 final class Library {
-    static final long STALE_MS = 2L * 3600 * 1000;
+    /** How old an album's list may be before it is re-read: the "Auto-refresh" setting, 1, 2 or 4 hours. */
+    static long staleMs(Context c) {
+        return Config.load(c).refreshHours * 3600L * 1000;
+    }
     static final int MAX_ITEMS = 2000;
 
     /** Albums being fetched now, and the last error per album: shown on the setup page and the TV. */
@@ -84,7 +87,7 @@ final class Library {
     static String refresh(Context c, Config.Album a, boolean force) {
         synchronized (LOCK) {
             JSONObject old = meta(c, a.id);
-            boolean fresh = System.currentTimeMillis() - old.optLong("fetched", 0) < STALE_MS && old.optInt("count", 0) > 0;
+            boolean fresh = System.currentTimeMillis() - old.optLong("fetched", 0) < staleMs(c) && old.optInt("count", 0) > 0;
             if (!force && fresh) return null;
             fetching.add(a.id);
             try {
@@ -124,7 +127,7 @@ final class Library {
         }
     }
 
-    /** Refreshes every album whose list is older than STALE_MS (or all, with force). */
+    /** Refreshes every album whose list is older than the auto-refresh time (or all, with force). */
     static void refreshAll(Context c, Config cfg, boolean force) {
         for (Config.Album a : cfg.albums) refresh(c, a, force);
     }

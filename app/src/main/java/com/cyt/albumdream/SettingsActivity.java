@@ -65,7 +65,7 @@ public class SettingsActivity extends Activity {
     private FrameLayout overlay;
     private ImageView qrView;
     private TextView qrText;
-    private Pill nameBtn, phonesBtn;
+    private Pill nameBtn, phonesBtn, autoBtn;
     private TextView titleView;
     private final List<View> tiles = new ArrayList<>();
     private final Runnable onHubChanged = () -> runOnUiThread(() -> {
@@ -155,7 +155,18 @@ public class SettingsActivity extends Activity {
         });
         Pill guideBtn = pill(R.drawable.ic_help, "Guide");
         guideBtn.setOnClickListener(v -> showGuide(getSharedPreferences("play", MODE_PRIVATE).getInt("guide_step", 0)));
+        autoBtn = pill(R.drawable.ic_refresh, "");
+        autoBtn.setOnClickListener(v -> {
+            String[] names = new String[Config.REFRESH_HOURS.length];
+            int sel = -1;
+            for (int i = 0; i < names.length; i++) {
+                names[i] = Config.REFRESH_HOURS[i] + (Config.REFRESH_HOURS[i] == 1 ? " hour" : " hours");
+                if (Config.REFRESH_HOURS[i] == cfg.refreshHours) sel = i;
+            }
+            openMenu(autoBtn, names, sel, i -> { update(c -> c.refreshHours = Config.REFRESH_HOURS[i]); renderBar(); });
+        });
         bar2.addView(nameBtn);
+        bar2.addView(autoBtn);
         bar2.addView(phonesBtn);
         bar2.addView(guideBtn);
         col.addView(bar2);
@@ -235,6 +246,7 @@ public class SettingsActivity extends Activity {
         shuffleBtn.set("Random: " + (cfg.shuffle ? "on" : "off"));
         secondsBtn.set("Every " + secondsLabel(cfg.seconds));
         idleBtn.set("Idle " + idleMinutes() + " min");
+        autoBtn.set("Auto-refresh " + cfg.refreshHours + " h");
         editBtn.set(selectMode ? "Done" : "Edit");
         nameBtn.set("TV name: " + Identity.name(this));
         titleView.setText("Album Memory Frame \u00B7 " + Identity.name(this));

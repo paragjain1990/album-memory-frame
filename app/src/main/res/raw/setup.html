@@ -169,12 +169,20 @@ function renderAlbums(hd, main) {
     const op = el('option', '', state.seconds + ' sec'); op.value = state.seconds; n.appendChild(op);
   }
   n.value = state.seconds;
+  const lab2 = el('label', '', 'Check albums for new pictures');
+  lab2.style.display = 'block'; lab2.style.marginTop = '10px';
+  const hr = el('select');
+  [[1,'every 1 hour'],[2,'every 2 hours'],[4,'every 4 hours']].forEach(o => {
+    const op = el('option', '', o[1]); op.value = o[0]; hr.appendChild(op);
+  });
+  hr.value = state.refreshHours || 2;
+  hr.onchange = () => act('/api/settings', {seconds: state.seconds, shuffle: state.shuffle, refreshHours: parseInt(hr.value, 10)});
   const sh = el('button', state.shuffle ? 'on' : '', state.shuffle ? 'Random order: on' : 'Random order: off');
   sh.style.marginTop = '8px';
-  const save = () => act('/api/settings', {seconds: parseInt(n.value || '20', 10), shuffle: state.shuffle});
+  const save = () => act('/api/settings', {seconds: parseInt(n.value || '20', 10), shuffle: state.shuffle, refreshHours: state.refreshHours || 2});
   n.onchange = save;
-  sh.onclick = () => act('/api/settings', {seconds: state.seconds, shuffle: !state.shuffle});
-  st.appendChild(lab); st.appendChild(n); st.appendChild(sh);
+  sh.onclick = () => act('/api/settings', {seconds: state.seconds, shuffle: !state.shuffle, refreshHours: state.refreshHours || 2});
+  st.appendChild(lab); st.appendChild(n); st.appendChild(lab2); st.appendChild(hr); st.appendChild(sh);
   const rf = el('button', '', 'Refresh albums now'); rf.style.marginTop = '8px'; rf.style.marginLeft = '8px';
   rf.onclick = () => act('/api/refresh', {});
   st.appendChild(rf);

@@ -278,7 +278,9 @@ final class SetupServer {
             case "/api/settings": {
                 final int secs = b.optInt("seconds", 20);
                 final boolean shuf = b.optBoolean("shuffle", true);
-                Config.update(ctx, c -> { c.seconds = Math.max(5, Math.min(3600, secs)); c.shuffle = shuf; });
+                final boolean hasHours = b.has("refreshHours");
+                final int hours = Config.cleanHours(b.optInt("refreshHours", 2));
+                Config.update(ctx, c -> { c.seconds = Math.max(5, Math.min(3600, secs)); c.shuffle = shuf; if (hasHours) c.refreshHours = hours; });
                 break;
             }
             case "/api/refresh": {
@@ -335,6 +337,8 @@ final class SetupServer {
         final int secs = b.optInt("seconds", 0);
         final boolean hasShuffle = b.has("shuffle");
         final boolean shuf = b.optBoolean("shuffle", true);
+        final boolean hasHours = b.has("refreshHours");
+        final int hours = Config.cleanHours(b.optInt("refreshHours", 2));
         Config.update(ctx, c -> {
             Set<String> keep = new HashSet<>();
             for (int i = 0; i < arr.length(); i++) {
@@ -358,6 +362,7 @@ final class SetupServer {
             }
             if (secs >= 5) c.seconds = Math.min(3600, secs);
             if (hasShuffle) c.shuffle = shuf;
+            if (hasHours) c.refreshHours = hours;
         });
         for (String id : removed) Library.delete(ctx, id);
         new Thread(() -> { Library.refreshAll(ctx, Config.load(ctx), false); listener.onChanged(); }, "album-import-fetch").start();
@@ -369,7 +374,7 @@ final class SetupServer {
         for (Config.Album a : c.albums) {
             arr.put(new JSONObject().put("url", a.url).put("enabled", a.enabled).put("excluded", new JSONArray(a.excluded)));
         }
-        return new JSONObject().put("albums", arr).put("seconds", c.seconds).put("shuffle", c.shuffle);
+        return new JSONObject().put("albums", arr).put("seconds", c.seconds).put("shuffle", c.shuffle).put("refreshHours", c.refreshHours);
     }
 
     JSONObject tvs() throws Exception {
@@ -413,6 +418,7 @@ final class SetupServer {
         o.put("albums", arr);
         o.put("seconds", c.seconds);
         o.put("shuffle", c.shuffle);
+        o.put("refreshHours", c.refreshHours);
         o.put("max", Config.MAX_ALBUMS);
         o.put("id", Identity.id(ctx));
         o.put("name", Identity.name(ctx));

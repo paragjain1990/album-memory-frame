@@ -43,6 +43,15 @@ final class Config {
     final List<Album> albums = new ArrayList<>();
     int seconds = 20;
     boolean shuffle = true;
+    /** How often the albums' lists are re-read from Google Photos: 1, 2 or 4 hours. */
+    int refreshHours = 2;
+    static final int[] REFRESH_HOURS = {1, 2, 4};
+
+    static int cleanHours(int h) {
+        for (int x : REFRESH_HOURS) if (x == h) return h;
+        return 2;
+    }
+
     /** Why the last add() refused. */
     String lastError = "";
 
@@ -96,6 +105,7 @@ final class Config {
             }
             cfg.seconds = Math.max(5, Math.min(3600, o.optInt("seconds", 20)));
             cfg.shuffle = o.optBoolean("shuffle", true);
+            cfg.refreshHours = cleanHours(o.optInt("refreshHours", 2));
         } catch (Exception ignored) {
             // A broken file is the same as no file: nothing configured.
         }
@@ -116,6 +126,7 @@ final class Config {
             o.put("albums", a);
             o.put("seconds", seconds);
             o.put("shuffle", shuffle);
+            o.put("refreshHours", refreshHours);
             return o.toString(2);
         } catch (Exception e) {
             return "{}";
