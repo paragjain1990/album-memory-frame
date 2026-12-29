@@ -66,6 +66,8 @@ public class SettingsActivity extends Activity {
     private ImageView qrView;
     private TextView qrText;
     private Pill nameBtn, phonesBtn, autoBtn;
+    private ImageView backdrop;
+    private int backdropShown = -1;
     private TextView titleView;
     private final List<View> tiles = new ArrayList<>();
     private final Runnable onHubChanged = () -> runOnUiThread(() -> {
@@ -77,6 +79,7 @@ public class SettingsActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Backdrop.advance(this);
         d = getResources().getDisplayMetrics().density;
         Library.cleanLegacy(this);
 
@@ -192,6 +195,14 @@ public class SettingsActivity extends Activity {
         rootView = root;
         root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
             new int[]{Color.rgb(30, 34, 46), Color.rgb(10, 10, 13)}));
+        // Today's picture behind everything, dimmed so the buttons and album names stay easy to read.
+        backdrop = new ImageView(this);
+        backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        root.addView(backdrop, 0, new FrameLayout.LayoutParams(-1, -1));
+        View scrim = new View(this);
+        scrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+            new int[]{0x70000000, 0xAA000000}));
+        root.addView(scrim, 1, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
         cfg = Config.load(this);
         render(-1);
@@ -203,9 +214,17 @@ public class SettingsActivity extends Activity {
         super.onPause();
     }
 
+    /** Coming back to the app from another one counts as opening it again: a new picture. */
+    @Override
+    protected void onRestart() {
+        super.onRestart();
+        Backdrop.advance(this);
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
+        applyBackdrop();
         HubService.start(this);                 // the phone page stays reachable in the background
         Hub.ensure(this);
         Hub.listeners.add(onHubChanged);
@@ -237,6 +256,14 @@ public class SettingsActivity extends Activity {
     }
 
     // ---- grid ----
+
+    /** Shows the current background picture (a new one each time the app is opened). */
+    private void applyBackdrop() {
+        int now = Backdrop.index(this);
+        if (now == backdropShown) return;
+        android.graphics.Bitmap bm = Backdrop.current(this);
+        if (bm != null) { backdrop.setImageBitmap(bm); backdropShown = now; }
+    }
 
     private void update(Config.Edit e) {
         try { cfg = Config.update(this, e); } catch (Exception ignored) { cfg = Config.load(this); }

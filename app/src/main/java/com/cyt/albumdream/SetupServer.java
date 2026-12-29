@@ -126,6 +126,8 @@ final class SetupServer {
                 else rawPage(sock, R.raw.pair);
             } else if (r.method.equals("GET") && r.path.equals("/manifest.json")) {
                 manifest(sock);
+            } else if (r.method.equals("GET") && r.path.equals("/bg.jpg")) {
+                background(sock);
             } else if (r.method.equals("GET") && r.path.matches("/icon-(192|512)\\.png")) {
                 icon(sock, r.path.contains("512") ? 512 : 192);
             } else if (r.path.startsWith("/api/pair/")) {
@@ -536,6 +538,17 @@ final class SetupServer {
                 .put(new JSONObject().put("src", "/icon-192.png").put("sizes", "192x192").put("type", "image/png"))
                 .put(new JSONObject().put("src", "/icon-512.png").put("sizes", "512x512").put("type", "image/png")));
         write(sock, "200 OK", "application/manifest+json; charset=utf-8", m.toString(), "");
+    }
+
+    /** The TV's current background picture, so the phone page matches the TV. Not private: it is only a landscape. */
+    private void background(Socket sock) throws Exception {
+        byte[] b = Backdrop.currentJpeg(ctx);
+        String head = "HTTP/1.1 200 OK\r\nContent-Type: image/jpeg\r\nContent-Length: " + b.length
+            + "\r\nConnection: close\r\nCache-Control: no-cache\r\nX-Content-Type-Options: nosniff\r\n\r\n";
+        OutputStream os = sock.getOutputStream();
+        os.write(head.getBytes(StandardCharsets.ISO_8859_1));
+        os.write(b);
+        os.flush();
     }
 
     private void icon(Socket sock, int size) throws Exception {

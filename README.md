@@ -91,3 +91,7 @@ TV_HOST=192.168.1.50 bash build-and-install.sh --screensaver
 endorsed or sponsored by Google. The app's own name is **Album Memory Frame**; "Google Photos" appears only in plain
 text to say what the app works with (shared albums), as Google's brand guidelines allow. It does not use Google's
 logos or wordmarks.
+
+## Credits
+
+The background pictures are from Wikimedia Commons under their photographers' licences; see [CREDITS.md](CREDITS.md).
