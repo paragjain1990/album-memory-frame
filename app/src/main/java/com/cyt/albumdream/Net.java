@@ -29,7 +29,9 @@ final class Net {
         if (!AlbumParser.isAllowedLink(link)) throw new Exception("not a Google Photos share link");
         HttpURLConnection cn = open(link, 30000);
         try {
-            if (cn.getResponseCode() != 200) throw new Exception("HTTP " + cn.getResponseCode());
+            int rc = cn.getResponseCode();
+            if (rc == 404 || rc == 410) throw new Exception("This link no longer works. The album may be deleted or no longer shared.");
+            if (rc != 200) throw new Exception("HTTP " + rc);
             if (!AlbumParser.isGoogleHost(cn.getURL().getHost())) throw new Exception("redirected off Google Photos");
             try (InputStream in = cn.getInputStream()) {
                 ByteArrayOutputStream bo = new ByteArrayOutputStream();
