@@ -18,6 +18,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -67,6 +68,7 @@ public class SettingsActivity extends Activity {
     private TextView qrText;
     private Pill nameBtn, phonesBtn, autoBtn;
     private ImageView backdrop;
+    private ScrollView sv;
     private int backdropShown = -1;
     private TextView titleView;
     private final List<View> tiles = new ArrayList<>();
@@ -178,7 +180,7 @@ public class SettingsActivity extends Activity {
         gridHolder.setOrientation(LinearLayout.VERTICAL);
         col.addView(gridHolder);
 
-        ScrollView sv = new ScrollView(this);
+        sv = new ScrollView(this);
         sv.setFillViewport(true);
         sv.addView(col);
         root.addView(sv, new FrameLayout.LayoutParams(-1, -1));
@@ -257,6 +259,17 @@ public class SettingsActivity extends Activity {
 
     // ---- grid ----
 
+    /**
+     * While the guide, the QR card or a dropdown is on screen, the screen behind it must not take the focus: the
+     * remote's arrows would otherwise slip out of the card onto buttons nobody can see.
+     */
+    private void syncFocus() {
+        boolean front = (guide != null && guide.getVisibility() == View.VISIBLE)
+            || (overlay != null && overlay.getVisibility() == View.VISIBLE)
+            || (menu != null && menu.getVisibility() == View.VISIBLE);
+        if (sv != null) sv.setDescendantFocusability(front ? ViewGroup.FOCUS_BLOCK_DESCENDANTS : ViewGroup.FOCUS_AFTER_DESCENDANTS);
+    }
+
     /** Shows the current background picture (a new one each time the app is opened). */
     private void applyBackdrop() {
         int now = Backdrop.index(this);
@@ -334,6 +347,14 @@ public class SettingsActivity extends Activity {
     }
 
     private void startNow() {
+        // "Start now" runs whichever screensaver the TV has selected. If that is not this app, say so and open the
+        // TV's own screensaver settings, rather than starting someone else's screensaver.
+        String cur = Settings.Secure.getString(getContentResolver(), "screensaver_components");
+        if (cur == null || !cur.contains(getPackageName())) {
+            Toast.makeText(this, "Choose Album Memory Frame as this TV's screensaver first.", Toast.LENGTH_LONG).show();
+            try { startActivity(new Intent(Settings.ACTION_DREAM_SETTINGS)); } catch (Exception ignored) { }
+            return;
+        }
         try {
             startActivity(new Intent(Intent.ACTION_MAIN).setComponent(new ComponentName("com.android.systemui", "com.android.systemui.Somnambulator")));
         } catch (Exception e) {
@@ -388,11 +409,13 @@ public class SettingsActivity extends Activity {
         lp.topMargin = loc[1] - rl[1] + anchor.getHeight() + dp(6);
         menu.addView(panel, lp);
         menu.setVisibility(View.VISIBLE);
+        syncFocus();
         if (first != null) first.requestFocus();
     }
 
     private void closeMenu() {
         menu.setVisibility(View.GONE);
+        syncFocus();
         menu.removeAllViews();
         if (menuAnchor != null) menuAnchor.requestFocus();
     }
@@ -682,6 +705,7 @@ public class SettingsActivity extends Activity {
     private void showGuide(int step) {
         guideStep = Math.max(0, Math.min(GuideArt.STEPS - 1, step));
         guide.setVisibility(View.VISIBLE);
+        syncFocus();
         guideArt.setStep(guideStep);
         guideCount.setText(guideStep == 0 ? "Album Memory Frame" : "Step " + guideStep + " of " + (GuideArt.STEPS - 1));
         guideTitle.setText(G_TITLE[guideStep]);
@@ -708,6 +732,7 @@ public class SettingsActivity extends Activity {
     /** Closes the guide; finished=true starts it from the top next time, otherwise it resumes here. */
     private void closeGuide(boolean finished) {
         guide.setVisibility(View.GONE);
+        syncFocus();
         getSharedPreferences("play", MODE_PRIVATE).edit().putInt("guide_step", finished ? 0 : guideStep).apply();
         render(-1);
     }
@@ -763,6 +788,7 @@ public class SettingsActivity extends Activity {
         if (overlay.getVisibility() == View.VISIBLE) return;
         String ip = localIp();
         overlay.setVisibility(View.VISIBLE);
+        syncFocus();
         overlay.requestFocus();
         if (ip == null) {
             qrView.setImageBitmap(null);
@@ -784,6 +810,7 @@ public class SettingsActivity extends Activity {
         Hub.closeToken();
         if (overlay != null && overlay.getVisibility() == View.VISIBLE) {
             overlay.setVisibility(View.GONE);
+            syncFocus();
             render(-1);
         }
     }
